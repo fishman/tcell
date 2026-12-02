@@ -30,7 +30,7 @@ func displayHelloWorld(s tcell.Screen) {
 	s.Clear()
 	style := tcell.StyleDefault.Foreground(color.CadetBlue.TrueColor()).Background(color.White)
 	has := "does NOT claim"
-	if s.Capabilities().Clipboard {
+	if s.HasClipboard() {
 		has = "claims to"
 	}
 	term, version := s.Terminal()

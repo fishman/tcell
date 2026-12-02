@@ -1842,6 +1842,10 @@ func (t *tScreen) GetClipboard() {
 	t.Unlock()
 }
 
+func (t *tScreen) HasClipboard() bool {
+	return t.caps.Clipboard
+}
+
 func (t *tScreen) Capabilities() Capabilities {
 	return t.caps
 }

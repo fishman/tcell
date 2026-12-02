@@ -282,6 +282,12 @@ type Screen interface {
 	// prevent this for security reasons.
 	GetClipboard()
 
+	// HasClipboard is true if the screen claims to support the clipboard.
+	// Note that GetClipboard may still not work, but SetClipboard should be functional.
+	// Note that many terminals that support the clipboard don't actually report that they
+	// do, so a false indication is not necessarily conclusive.
+	HasClipboard() bool
+
 	// Capabilities returns the terminal capabilities reported during Init.
 	Capabilities() Capabilities
 
@@ -396,6 +402,7 @@ type screenImpl interface {
 	Tty() (Tty, bool)
 	SetClipboard([]byte)
 	GetClipboard()
+	HasClipboard() bool
 	Capabilities() Capabilities
 	ShowNotification(string, string)
 	KeyboardProtocol() KeyProtocol
