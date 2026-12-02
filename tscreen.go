@@ -511,10 +511,10 @@ func (t *tScreen) processInitQ() {
 					if t.setClipboard == "" {
 						t.setClipboard = setClipboard
 					}
-					t.caps.Clipboard = true
+					t.caps |= CapabilityClipboard
 				}
 				if ev.Sixel {
-					t.caps.Sixel = true
+					t.caps |= CapabilitySixel
 				}
 				t.initted = true
 				return
@@ -1680,17 +1680,24 @@ func (t *tScreen) engageLocked() error {
 
 // derivedCapabilities records what the negotiated state implies beyond DA1.
 func (t *tScreen) derivedCapabilities() {
-	t.caps.Mouse = t.haveMouse
-	t.caps.MouseSgr = t.haveMouseSgr
-	t.caps.KittyKeyboard = t.haveKittyKbd
-	t.caps.Win32Keyboard = t.haveWin32Kbd
-	t.caps.XTermKeyboard = t.haveXTermKbd
-	t.caps.ResizeReports = t.inlineResize
-	t.caps.TrueColor = t.truecolor
+	set := func(c Capabilities, on bool) {
+		if on {
+			t.caps |= c
+		} else {
+			t.caps &^= c
+		}
+	}
+	set(CapabilityMouse, t.haveMouse)
+	set(CapabilityMouseSgr, t.haveMouseSgr)
+	set(CapabilityKittyKeyboard, t.haveKittyKbd)
+	set(CapabilityWin32Keyboard, t.haveWin32Kbd)
+	set(CapabilityXTermKeyboard, t.haveXTermKbd)
+	set(CapabilityResizeReports, t.inlineResize)
+	set(CapabilityTrueColor, t.truecolor)
 	// Release events need advanced mode: kitty is only asked for the events
 	// flag there, and win32-input-mode otherwise drops key-up events.
 	// modifyOtherKeys has no such flag.
-	t.caps.KeyRelease = t.advancedKeys && (t.haveKittyKbd || t.haveWin32Kbd)
+	set(CapabilityKeyRelease, t.advancedKeys && (t.haveKittyKbd || t.haveWin32Kbd))
 }
 
 // disengage is used to release the terminal back to support from the caller.
@@ -1843,7 +1850,7 @@ func (t *tScreen) GetClipboard() {
 }
 
 func (t *tScreen) HasClipboard() bool {
-	return t.caps.Clipboard
+	return t.caps.Has(CapabilityClipboard)
 }
 
 func (t *tScreen) Capabilities() Capabilities {

@@ -1423,9 +1423,9 @@ func TestInitRecordsCapabilities(t *testing.T) {
 	s.Unlock()
 
 	// processInitQ only records the DA1 capabilities.
-	want := Capabilities{Sixel: true, Clipboard: true}
+	want := CapabilitySixel | CapabilityClipboard
 	if got := s.Capabilities(); got != want {
-		t.Fatalf("Capabilities() = %+v, want %+v", got, want)
+		t.Fatalf("Capabilities() = %#x, want %#x", got, want)
 	}
 	if s.inlineResize || !s.haveMouseSgr {
 		t.Fatalf("modes recorded wrong: inlineResize=%v haveMouseSgr=%v", s.inlineResize, s.haveMouseSgr)
@@ -1441,38 +1441,38 @@ func TestDerivedCapabilities(t *testing.T) {
 		{
 			name: "kitty without advanced keys reports no release events",
 			scr:  &tScreen{haveKittyKbd: true, truecolor: true},
-			want: Capabilities{KittyKeyboard: true, TrueColor: true},
+			want: CapabilityKittyKeyboard | CapabilityTrueColor,
 		},
 		{
 			name: "kitty with advanced keys reports release events",
 			scr:  &tScreen{haveKittyKbd: true, advancedKeys: true},
-			want: Capabilities{KittyKeyboard: true, KeyRelease: true},
+			want: CapabilityKittyKeyboard | CapabilityKeyRelease,
 		},
 		{
 			name: "xterm keyboard never reports release events",
 			scr:  &tScreen{haveXTermKbd: true, advancedKeys: true},
-			want: Capabilities{XTermKeyboard: true},
+			want: CapabilityXTermKeyboard,
 		},
 		{
 			name: "win32 reports release events in advanced mode only",
 			scr:  &tScreen{haveWin32Kbd: true},
-			want: Capabilities{Win32Keyboard: true},
+			want: CapabilityWin32Keyboard,
 		},
 		{
 			// Derived capabilities leave the DA1 capabilities untouched.
 			name: "mouse and resize, DA1 capabilities untouched",
 			scr: &tScreen{
 				haveMouse: true, haveMouseSgr: true, inlineResize: true,
-				caps: Capabilities{Clipboard: true, Sixel: true},
+				caps: CapabilityClipboard | CapabilitySixel,
 			},
-			want: Capabilities{Mouse: true, MouseSgr: true, ResizeReports: true, Clipboard: true, Sixel: true},
+			want: CapabilityMouse | CapabilityMouseSgr | CapabilityResizeReports | CapabilityClipboard | CapabilitySixel,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.scr.derivedCapabilities()
 			if got := tt.scr.Capabilities(); got != tt.want {
-				t.Fatalf("Capabilities() = %+v, want %+v", got, tt.want)
+				t.Fatalf("Capabilities() = %#x, want %#x", got, tt.want)
 			}
 		})
 	}
@@ -1654,5 +1654,15 @@ func TestScreenFillArea(t *testing.T) {
 	s.FillArea(18, 8, 100, 100, '#', style)
 	if got, _, _ := s.Get(19, 9); got != "#" {
 		t.Errorf("overflowing fill should paint in-bounds cells, got %q", got)
+	}
+}
+
+func TestCapabilitiesHas(t *testing.T) {
+	caps := CapabilitySixel | CapabilityClipboard
+	if !caps.Has(CapabilitySixel) || !caps.Has(CapabilitySixel|CapabilityClipboard) {
+		t.Fatal("Has must report present capabilities")
+	}
+	if caps.Has(CapabilityMouse) || caps.Has(CapabilitySixel|CapabilityMouse) {
+		t.Fatal("Has must require every requested capability")
 	}
 }
